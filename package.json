@@ -1,0 +1,22 @@
+{
+  "name": "new-game",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "look": "node scripts/look.mjs"
+  },
+  "dependencies": {
+    "bonkjs": "^0.7.0",
+    "pixi.js": "^8.6.6",
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.186.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}
