@@ -1,5 +1,5 @@
 /** The stage before the show: somebody to move, a hill to hop over, stars to catch. All of it is here to be replaced by the real game */
-import { Game, Input, Keys, Particles, Sound, Time } from 'bonkjs';
+import { Game, Input, Keys, Particles, Sound, splash, Time } from 'bonkjs';
 import { Container, FillGradient, Graphics } from 'pixi.js';
 
 const W = 1280, H = 720, GROUND = 560;
@@ -86,4 +86,5 @@ function burst(x: number, y: number, color: number, n: number) {
     sparks.emit({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 3 + Math.random() * 5, life: 34, maxLife: 34, color, blend: 'normal' });
   }
 }
+await splash({ sound }); // the bonkjs logo, once a visit. Without this line it is gone
 game.start();

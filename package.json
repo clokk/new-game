@@ -10,7 +10,7 @@
     "look": "node scripts/look.mjs"
   },
   "dependencies": {
-    "bonkjs": "^0.7.0",
+    "bonkjs": "^0.7.1",
     "pixi.js": "^8.6.6",
     "three": "^0.186.1"
   },

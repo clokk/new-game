@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <title>New game, in 3D</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #ff9d78; overflow: hidden; }
+      #app { position: fixed; inset: 0; touch-action: none; }
+      canvas { display: block; outline: 0; }
+      #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; font: 800 clamp(18px, 4vh, 34px)/1.1 ui-rounded, system-ui, sans-serif; -webkit-text-stroke: 5px #2b1340; paint-order: stroke fill; }
+      #score { position: absolute; left: 24px; top: 20px; }
+      #how { position: absolute; inset: auto 0 6vh; text-align: center; transition: opacity 0.4s; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud"><div id="score">0</div><div id="how">Run with the arrows, hop with space</div></div>
+    <script type="module" src="/src/in3d.ts"></script>
+  </body>
+</html>
