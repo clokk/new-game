@@ -55,49 +55,35 @@ Other work may be going on at the same time on other branches. Small files, each
 
 This is what holds up as a game grows. Begin this way once the game is more than one small file.
 
-- **The rules know nothing of the picture.** `src/rules/` has no PixiJS, three.js, page or clock in it, and takes its chance from one seeded `Rng`. It says what happened as events (`hit`, `landed`, `won`), and `src/view/` turns those into movement, sound and particles. Then a script can play a hundred games in a second and tell you whether it can be won, or gets stuck.
+- **The rules know nothing of the picture.** `src/rules/` has no PixiJS, three.js, page or clock in it, and takes its chance from one seeded `Rng`. It says what happened as events (`hit`, `landed`, `won`), and `src/view/` turns those into movement, sound and particles. Then players made of code can play it too.
 - **The numbers are in one place**, `src/tune.ts`: speeds, sizes, times, chances. "Make it harder" is a change there.
+- **Let code play it.** `npm run sim` has made-up players, from one who does nothing to a good one, play hundreds of games, and says who wins, who loses and who gets stuck. Write them once the game can be won or lost: the top of `scripts/sim.mjs` shows how. Run it after every change to the numbers. Doing nothing or mashing shouldn't win, a newcomer should get somewhere, and a good player should mostly make it.
 - **Everything goes by time, never by frames**, so that it plays the same on every screen. To follow something: `x += (to - x) * (1 - Math.exp(-8 * dt))`. For something that happens now and then: `Math.random() < dt * timesPerSecond`.
 - **Leave yourself a way in**: `(window as any).__game = { ... }` with ways to jump to the boss, the last level or the end screen. `npm run look -- "=__game.boss()" 500` goes there and takes a picture.
 
 ## How it is built
 
-TypeScript, Vite, and `bonkjs`, a small toolkit on PixiJS (2D) or three.js (3D). `src/main.ts` is a placeholder scene in 2D that shows most of what is below, and `src/in3d.ts` is the same in 3D. Replace it with the real game and split it up as it grows. The exact types are in `node_modules/bonkjs/dist/*.d.ts`: read them rather than guess.
+TypeScript, Vite, and `bonkjs`, a small toolkit: the loop, input, sound, cameras. PixiJS draws the 2D, three.js draws the 3D, and you use them directly.
 
-```ts
-import { Camera, Game, Input, Keys, Particles, Rng, Sound, Time, TouchControls } from 'bonkjs';
+**First choose: 2D or 3D.** Take what the person asked for. If they didn't say, take what suits the idea. Then read the one guide and delete the other, with its placeholder scene:
 
-const game = new Game();
-const { canvas, app, world, ui } = await game.init({ width: 1280, height: 720, scaleMode: 'fit' });
-document.getElementById('app')!.appendChild(canvas);
-game.onFixedUpdate(() => {}); // the rules, 60 times a second: use Time.fixedDeltaTime
-game.onUpdate(() => {});      // what is seen, once a frame: use Time.deltaTime
-game.onLateUpdate(() => {});  // the camera
-game.start();
-```
+| | 2D | 3D |
+|---|---|---|
+| Guide | [docs/2D.md](docs/2D.md) | [docs/3D.md](docs/3D.md) |
+| Placeholder scene | `src/main.ts` | `src/in3d.ts` with `in3d.html` |
+| Import everything from | `bonkjs` | `bonkjs/three` |
 
-- `world` and `ui` are PixiJS containers. Put the game in `world` and the score in `ui`, which the camera leaves alone. Set `world.sortableChildren = true` before you use `zIndex`.
+Never import from both. The exact types are in `node_modules/bonkjs/dist/*.d.ts`, and there is a guide to each part in `node_modules/bonkjs/docs/`: read them rather than guess.
+
+The same in both:
+
+- **The loop:** `game.onFixedUpdate` is for the rules, 60 times a second (`Time.fixedDeltaTime`). `game.onUpdate` is for what is seen, once a frame (`Time.deltaTime`). `game.onLateUpdate` is for the camera. Then `game.start()`.
 - **Input:** `Input.getAxisRaw('horizontal')` and `('vertical')` cover arrows and WASD, and up is negative. `Input.getKey(Keys.Space)` is held. `Input.getKeyDown(...)` is true for one frame, so read it in `onUpdate` and remember it for the rules: in `onFixedUpdate` it can be missed, or count twice.
-- **Pointer:** listen on `canvas`, and scale from `canvas.getBoundingClientRect()` to 1280×720, as `src/main.ts` does. `Input.mousePosition` is in screen pixels, not in the game's.
-- **Touch buttons:** `new TouchControls(ui, { canvasWidth: 1280, canvasHeight: 720, buttons: [{ key: Keys.Space, label: 'Jump' }] })` gives a stick and buttons that press real keys.
-- **Camera:** `new Camera(world, { viewport: { width: 1280, height: 720 } })`, `camera.follow(() => [x, y])`, `camera.shake(8)`, and `camera.update()` in `onLateUpdate`.
+- **One button:** `Input.getPressDown()`, `getPress()` and `getPressUp()` are any key, a click or a finger anywhere. Read them in `onUpdate`.
 - **Sound:** `const sound = new Sound()`, `sound.register('hit', { wave: 'noise', duration: 0.12, lowpass: 900, jitter: 0.1 })`, `sound.play('hit')`. Nothing is heard before the first press, which is the browser's rule.
-- **Particles:** `new Particles(world, { zIndex: 3 })`, `emit({ x, y, vx, vy, size, color, life, maxLife })`, `update()` with the rules, `render()` with the frame. Speeds are pixels a tick and lives are ticks. The default `blend: 'add'` glows; use `'normal'` on bright backgrounds.
-- **The logo:** `await splash()` before `game.start()` shows the bonkjs logo for two seconds, once a visit. Any press skips it. Keep it, unless the person would rather not have it: then delete the line, and nothing else changes. `npm run look` leaves it out.
+- **Music:** `sound.every(60 / 104 / 4, (i, at) => { if (i % 4 === 0) sound.play('kick', { at }); })` keeps time by itself. Notes played from `onUpdate` wobble.
 - **Slow motion** is `Time.timeScale = 0.2`. **Chance** that can be repeated is `new Rng(seed)`.
-
-- **One button:** `Input.getPressDown()`, `getPress()`, `getPressUp()` are any key, a click or a finger anywhere. Read them in `onUpdate`.
-
-**In 3D**, everything comes from `bonkjs/three` instead, `Input`, `Keys`, `Sound`, `Rng` and `Time` too, and you use three.js directly. Import from one of the two, never from both.
-
-- **Begin with `src/in3d.ts`**, the same small stage in 3D: a character, light with shadows, a camera that follows, text on the screen. See it with `npm run look -- in3d.html Space 500`. Make it the new `src/main.ts` and move what is in `in3d.html` into `index.html`.
-- **Read `node_modules/bonkjs/docs/THREE.md`.** It has the looks side by side in pictures (`docs/img/`), what to check when there is no shadow, smoke and sparks, and shapes modelled in code.
-- **With `Pipeline` (glow, haze)** two lines are yours: `game.onResize((w, h, pr) => pipe.resize(w * pr, h * pr))`, or the picture goes soft when the window changes, and `game.render = () => { if (!(window as any).__look?.unseen) pipe.render(Time.deltaTime); }`, or `npm run look` draws every frame nobody sees and takes minutes.
-- `TouchControls` is for 2D only. In 3D make the stick and buttons yourself, as page elements over the canvas that listen for `pointerdown`, `pointermove`, `pointerup` and `pointercancel`.
-- `game.tick(dt)` draws in 3D. For running ahead: `game.tick(1 / 60, { draw: false })`.
-- `await game.warm(...)` before `start()`, with one of each thing that comes later, or the picture stops for a moment the first time each is seen.
-
-If the game is 2D, delete `in3d.html` and `src/in3d.ts`. If it is 3D, delete them once they are `index.html` and `src/main.ts`.
+- **The logo:** `await splash()` before `game.start()` shows the bonkjs logo for two seconds, once a visit. Any press skips it. Keep it, unless the person would rather not have it: then delete the line, and nothing else changes. `npm run look` leaves it out.
 
 ## Numbers they ask for
 

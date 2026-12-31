@@ -7,10 +7,11 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
-    "look": "node scripts/look.mjs"
+    "look": "node scripts/look.mjs",
+    "sim": "node scripts/sim.mjs"
   },
   "dependencies": {
-    "bonkjs": "^0.7.1",
+    "bonkjs": "^0.8.0",
     "pixi.js": "^8.6.6",
     "three": "^0.186.1"
   },

@@ -3,7 +3,7 @@
  * A 3D game begins here: make this the new src/main.ts and move what in3d.html has into index.html. A 2D game deletes both files.
  * See it with `npm run look -- in3d.html Space 500`.
  */
-import { Atmosphere, ChaseCamera, Game3D, Input, Keys, Sculpt, Sound, splash, Sun, Time, ToyMaterial } from 'bonkjs/three';
+import { Atmosphere, ChaseCamera, Game3D, Input, Keys, Sculpt, Sound, splash, Sun, Time, TouchPad, ToyMaterial } from 'bonkjs/three';
 import * as THREE from 'three';
 
 const app = document.getElementById('app')!, score = document.getElementById('score')!, how = document.getElementById('how')!;
@@ -43,13 +43,14 @@ const point = new THREE.Shape(Array.from({ length: 10 }, (_, i) => new THREE.Vec
 const star = put(new THREE.ExtrudeGeometry(point, { depth: 0.14, bevelSize: 0.07, bevelThickness: 0.07 }).center(), new ToyMaterial(atmos, { color: 0xffd043, surf: [0.6, 0.35, 1, 0] }));
 const crumbs = Array.from({ length: 24 }, () => ({ mesh: put(new THREE.IcosahedronGeometry(0.11, 1), toy(0xffe08a), 0, -99), v: new THREE.Vector3(), life: 0 }));
 
+const pad = new TouchPad({ parent: app, buttons: [{ key: Keys.Space, label: 'Hop' }] }); // seen only by those who touch
 const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: Math.PI, squash: 0 }, goal = { x: 3, y: 1.9, z: 4 };
 let caught = 0, next = 0, hop = false;
 
 game.onFixedUpdate(() => {
   const dt = Time.fixedDeltaTime, ease = Math.min(1, dt * 11);
   // the camera looks along +z, and from behind +x is on the left
-  let sx = -Input.getAxisRaw('horizontal'), sz = -Input.getAxisRaw('vertical'); const l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l;
+  let sx = -(pad.x || Input.getAxisRaw('horizontal')), sz = -(pad.y || Input.getAxisRaw('vertical')); const l = Math.max(1, Math.hypot(sx, sz)); sx /= l; sz /= l;
   me.vx += (sx * 7 - me.vx) * ease; me.vz += (sz * 7 - me.vz) * ease;
   me.x += me.vx * dt; me.z += me.vz * dt;
   const out = Math.hypot(me.x, me.z) / (RIM - 1); if (out > 1) { me.x /= out; me.z /= out; }
@@ -66,7 +67,7 @@ game.onFixedUpdate(() => {
 const view = new ChaseCamera(camera, { distance: 13, height: 1.6, shoulder: 0, fov: 45, follow: 5 }); view.pitch = 0.42;
 game.onUpdate(() => {
   const dt = Time.deltaTime, t = Time.time;
-  if (Input.getPressDown() && !Input.getAxisRaw('horizontal') && !Input.getAxisRaw('vertical')) hop = true; // a finger anywhere hops
+  if (Input.getMouseButtonDown(0) && Input.inputMode !== 'touch') hop = true; // a click hops too
   if (Math.hypot(me.vx, me.vz) > 0.5) { const to = Math.atan2(me.vx, me.vz) - me.face; me.face += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-14 * dt)); }
   me.squash *= Math.exp(-9 * dt);
   hero.position.set(me.x, me.y, me.z); hero.rotation.y = me.face; const s = 1 - me.squash + Math.sin(t * 5) * 0.015; hero.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
