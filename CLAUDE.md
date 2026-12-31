@@ -17,7 +17,8 @@ The person you work with is the game's director. They say what the game should b
    ```bash
    npm run look -- Space 500 ArrowRight:800 @640,360   # press, wait in ms, hold for ms, tap at x,y
    npm run look -- --phone @640,360 1000
-   npm run look -- "=__game.boss()" 500                # run a line on the page first, then look
+   npm run look -- "=__game.boss()" 500                # run a line on the page first, then look. It prints what the line comes to
+   npm run look -- --out=look/boss ...                 # its own folder, so that several can run side by side
    ```
    Time on the page stands still but for what you ask for, so a hold of 650 ms is 650 ms on the slowest machine, and the same steps give the same pictures.
 5. `npm run typecheck` and `npm run build` pass.
@@ -91,6 +92,8 @@ game.start();
 
 - **Begin with `src/in3d.ts`**, the same small stage in 3D: a character, light with shadows, a camera that follows, text on the screen. See it with `npm run look -- in3d.html Space 500`. Make it the new `src/main.ts` and move what is in `in3d.html` into `index.html`.
 - **Read `node_modules/bonkjs/docs/THREE.md`.** It has the looks side by side in pictures (`docs/img/`), what to check when there is no shadow, smoke and sparks, and shapes modelled in code.
+- **With `Pipeline` (glow, haze)** two lines are yours: `game.onResize((w, h, pr) => pipe.resize(w * pr, h * pr))`, or the picture goes soft when the window changes, and `game.render = () => { if (!(window as any).__look?.unseen) pipe.render(Time.deltaTime); }`, or `npm run look` draws every frame nobody sees and takes minutes.
+- `TouchControls` is for 2D only. In 3D make the stick and buttons yourself, as page elements over the canvas that listen for `pointerdown`, `pointermove`, `pointerup` and `pointercancel`.
 - `game.tick(dt)` draws in 3D. For running ahead: `game.tick(1 / 60, { draw: false })`.
 - `await game.warm(...)` before `start()`, with one of each thing that comes later, or the picture stops for a moment the first time each is seen.
 

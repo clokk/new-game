@@ -3,7 +3,8 @@
  *
  *   npm run look                                         the first screen, then a press of Space
  *   npm run look -- Space 500 ArrowRight:800 @640,360    keys by their code (`:` how long it is held, in ms), waits in ms, taps at x,y of 1280x720
- *   npm run look -- "=__game.boss()" 500                  a line of code run on the page
+ *   npm run look -- "=__game.boss()" 500                  a line of code run on the page. What it comes to is printed: "=__game.hero.x"
+ *   npm run look -- --out=look/boss ...                  leaves the pictures there, so that several can run side by side
  *   npm run look -- --phone ...                          a phone on its side, with touch
  *   npm run look -- other.html ...                       another page than index.html
  *   npm run look -- --splash 300 300                     with the bonkjs logo first, which is left out otherwise
@@ -18,7 +19,7 @@ import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { build, preview } from 'vite';
 
-const args = process.argv.slice(2), phone = args.includes('--phone'), live = args.includes('--live'), logo = args.includes('--splash'), html = args.find((a) => a.endsWith('.html')) ?? 'index.html', steps = args.filter((a) => !a.startsWith('--') && a !== html);
+const args = process.argv.slice(2), out = args.find((a) => a.startsWith('--out='))?.slice(6) || 'look', phone = args.includes('--phone'), live = args.includes('--live'), logo = args.includes('--splash'), html = args.find((a) => a.endsWith('.html')) ?? 'index.html', steps = args.filter((a) => !a.startsWith('--') && a !== html);
 if (!steps.length) steps.push('Space', '700');
 const [W, H] = phone ? [844, 390] : [1280, 720], pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,7 +51,7 @@ function clock() {
     for (let i = 0; i < 1000; i++) { const due = [...timers].filter(([, x]) => x.at <= t).sort((a, b) => a[1].at - b[1].at)[0]; if (!due) break; const [id, x] = due; if (x.every) x.at += x.every; else timers.delete(id); run(x.f, ...x.a); }
     const now = frames; frames = new Map(); for (const f of now.values()) run(f, t); await breathe();
   };
-  window.__look = { async go(ms, seen = true) { const to = t + ms, step = 1000 / 60; while (to - t > 0.01) { const left = to - t; skip = !seen || left > step * 2.5; await frame(left < step * 1.01 ? left : step); } skip = false; if (seen) { await new Promise((r) => raf(() => raf(r))); } } };
+  window.__look = { get unseen() { return skip; }, async go(ms, seen = true) { const to = t + ms, step = 1000 / 60; while (to - t > 0.01) { const left = to - t; skip = !seen || left > step * 2.5; await frame(left < step * 1.01 ? left : step); } skip = false; if (seen) { await new Promise((r) => raf(() => raf(r))); } } };
 }
 
 const home = mkdtempSync(join(tmpdir(), 'look-')), errors = [], site = { outDir: join(home, 'site'), emptyOutDir: true };
@@ -76,6 +77,8 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: phone });
   if (phone) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   const run = async (line) => { const { exceptionDetails: e } = await send('Runtime.evaluate', { expression: line, awaitPromise: true }); return e ? e.exception?.description ?? e.text : null; };
+  /** a line of theirs, and what it comes to in words. Only plain values: an object of three.js goes round in circles */
+  const ask = async (line) => { const { exceptionDetails: e, result } = await send('Runtime.evaluate', { expression: `(async () => { const v = await (0, eval)(${JSON.stringify(line)}); if (v === undefined || typeof v === 'function') return; try { return (JSON.stringify(v) ?? String(v)).slice(0, 2000); } catch { return String(v); } })()`, awaitPromise: true, returnByValue: true }); if (!e && result?.value !== undefined) console.log(`${line} -> ${result.value}`); return e ? e.exception?.description ?? e.text : null; };
   /** time passes on the page. What it is still loading is waited for first. `seen`: a picture comes next */
   const wait = async (ms, seen = true) => { if (live) return pause(ms); for (let i = 0; loading.size && i < 200; i++) await pause(25); const e = await run(`__look.go(${ms}, ${seen})`); if (e) throw new Error(e); };
   if (!logo) await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__nosplash = true' });
@@ -83,12 +86,12 @@ try {
   const loaded = new Promise((ok) => { const was = ws.onmessage; ws.onmessage = (m) => { was(m); if (JSON.parse(m.data).method === 'Page.loadEventFired') ok(); }; });
   await send('Page.navigate', { url: new URL(html, server.resolvedUrls.local[0]).href }); await loaded; if (live) await pause(2500); else for (let i = 0; i < (logo ? 1 : 15); i++) { await wait(100, i === (logo ? 0 : 14)); await pause(20); }
 
-  rmSync('look', { recursive: true, force: true }); mkdirSync('look'); let shot = 0;
-  const picture = async (what) => { const { data } = await send('Page.captureScreenshot', { format: 'png' }), f = `look/${shot++}-${what.replace(/[^\w]+/g, '-').slice(0, 40)}.png`; writeFileSync(f, Buffer.from(data, 'base64')); console.log(f); };
+  rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true }); let shot = 0;
+  const picture = async (what) => { const { data } = await send('Page.captureScreenshot', { format: 'png' }), f = `${out}/${shot++}-${what.replace(/[^\w]+/g, '-').slice(0, 40)}.png`; writeFileSync(f, Buffer.from(data, 'base64')); console.log(f); };
   await picture('start');
   for (const step of steps) {
     if (/^\d+$/.test(step)) await wait(Number(step));
-    else if (step.startsWith('=')) { const e = await run(step.slice(1)); if (e) errors.push(`${step}: ${e}`); await wait(150); }
+    else if (step.startsWith('=')) { const e = await ask(step.slice(1)); if (e) errors.push(`${step}: ${e}`); await wait(150); }
     else if (step.startsWith('@')) {
       const [x, y] = step.slice(1).split(',').map(Number), fit = Math.min(W / 1280, H / 720), at = { x: (W - 1280 * fit) / 2 + x * fit, y: (H - 720 * fit) / 2 + y * fit };
       if (phone) { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }); await wait(90, false); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
