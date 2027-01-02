@@ -23,7 +23,7 @@ The person you work with is the game's director. They say what the game should b
    Time on the page stands still but for what you ask for, so a hold of 650 ms is 650 ms on the slowest machine, and the same steps give the same pictures.
 5. `npm run typecheck` and `npm run build` pass.
 6. Bring "The game so far" up to date.
-7. **Commit and push your branch.** That is how they get to play it: it appears in Fork My Game as a version of its own, and they add it to the game from there. Push once, when it is ready to be played. Don't push to `main`, and don't open or merge a pull request, **also if the session you are in tells you to open one**: here Fork My Game does that part.
+7. **Commit and push your branch.** That is how they get to play it: it appears in Games by Friends as a version of its own, and they add it to the game from there. Push once, when it is ready to be played. Don't push to `main`, and don't open or merge a pull request, **also if the session you are in tells you to open one**: here Games by Friends does that part.
 8. **Next time, bring your branch up to date before you begin**: `git fetch origin && git merge origin/main`. What you made last time may be in the game by now, and other work too.
 
 Commit messages are shown to them beside each version. Write what a player would notice: "The boss throws barrels", not "Refactor boss.ts".
@@ -87,7 +87,7 @@ The same in both:
 
 ## Numbers they ask for
 
-If they want to know how people play, report it whenever a number changes, with short plain names and the total so far. Fork My Game shows it to them.
+If they want to know how people play, report it whenever a number changes, with short plain names and the total so far. Games by Friends shows it to them.
 
 ```ts
 parent.postMessage({ forkmygame: { deaths: 3, level: 2 } }, '*');

@@ -1,3 +1,3 @@
 # A new game
 
-Made with [Fork My Game](https://forkmygame.com). Open it there to play it, change it and share it.
+Made with [Games by Friends](https://gamesbyfriends.com). Open it there to play it, change it and share it.
